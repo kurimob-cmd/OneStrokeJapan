@@ -9,3 +9,5 @@
 - 47都道府県の簡易シルエット内蔵、単一HTML・依存ゼロ
 
 遊ぶ: https://kurimob-cmd.github.io/OneStrokeJapan/
+
+都道府県の形は、国土地理院「[地球地図日本](https://www.gsi.go.jp/kankyochiri/gm_jpn.html)」を [dataofjapan/land](https://github.com/dataofjapan/land) 経由で簡略化したものです（各県の最大陸地部分）。
