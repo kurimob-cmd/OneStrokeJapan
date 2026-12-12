@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ONE STROKE JAPAN — Draw a Prefecture From Memory</title>
+<meta property="og:title" content="ONE STROKE JAPAN — Draw a Prefecture From Memory">
+<meta property="og:description" content="One stroke, no peeking. Draw today's Japanese prefecture from memory and get scored. New daily challenge every day.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kurimob-cmd.github.io/OneStrokeJapan/">
+<meta name="twitter:card" content="summary">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#07111f;color:#e6f2ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+ display:flex;flex-direction:column;align-items:center;min-height:100dvh;overscroll-behavior:none}
+header{width:min(96vw,520px);padding:14px 4px 6px;text-align:center}
+h1{margin:0;font-size:26px;letter-spacing:3px;color:#7ee7ff;text-shadow:0 0 14px #0af6}
+.sub{font-size:12px;color:#9db8d6;letter-spacing:1px;margin-top:2px}
+#prompt{width:min(96vw,520px);text-align:center;padding:8px 0 2px}
+#mode{font-size:11px;letter-spacing:2px;color:#ffd54f}
+#target{font-size:30px;font-weight:800;line-height:1.15}
+#target .ja{font-size:20px;color:#9db8d6;font-weight:600;margin-left:8px}
+#hint{font-size:12px;color:#9db8d6;min-height:16px}
+#wrap{position:relative;width:min(96vw,520px);aspect-ratio:1;margin-top:6px}
+canvas#cv{width:100%;height:100%;display:block;background:
+ linear-gradient(#12314f22 1px,transparent 1px),linear-gradient(90deg,#12314f22 1px,transparent 1px);
+ background-size:10% 10%;background-color:#0a1a2e;border:1px solid #1d4e79;border-radius:14px;
+ touch-action:none;cursor:crosshair}
+#result{width:min(96vw,520px);text-align:center;min-height:64px;padding:6px 0 0}
+#score{font-size:40px;font-weight:900;color:#ffd54f;line-height:1}
+#rank{font-size:15px;font-weight:700;letter-spacing:1px}
+#streak{font-size:12px;color:#9db8d6}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(96vw,520px);padding:8px 0}
+button{background:#0e2a47;color:#e6f2ff;border:1px solid #2b6ea8;border-radius:10px;
+ padding:11px 16px;font-size:14px;font-weight:700;letter-spacing:1px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.primary{background:#ff4081;border-color:#ff4081;color:#fff}
+button:disabled{opacity:.4}
+footer{font-size:11px;color:#5f7d9e;padding:10px;text-align:center}
+footer a{color:#7ee7ff;text-decoration:none}
+</style></head><body>
+<header><h1>ONE STROKE JAPAN</h1><div class="sub">DRAW IT FROM MEMORY · ONE STROKE · NO PEEKING</div></header>
+<div id="prompt"><div id="mode">DAILY</div><div id="target">—</div><div id="hint">Draw the outline in one stroke, then let go.</div></div>
+<div id="wrap"><canvas id="cv" width="720" height="720"></canvas></div>
+<div id="result"><div id="score"></div><div id="rank"></div><div id="streak"></div></div>
+<div class="row">
+ <button id="btnDaily">📅 DAILY</button>
+ <button id="btnPractice">✏️ PRACTICE</button>
+ <button id="btnShare" class="primary" disabled>𝕏 SHARE</button>
+ <button id="btnPng" disabled>⬇ PNG</button>
+</div>
+<footer>47 prefectures · new daily challenge at midnight JST<br>
+<a href="https://kurimob-cmd.github.io/CityOverlay/">CITY OVERLAY</a> · <a href="https://github.com/kurimob-cmd">more apps</a></footer>
+<script>
+"use strict";
+/* Simplified prefecture silhouettes, coords in a 0..100 box (y down). */
+const PREFS=[
+["hokkaido","Hokkaido","北海道","30,55 15,40 25,20 45,8 70,5 90,20 85,40 70,55 55,72 45,60 35,66"],
+["aomori","Aomori","青森","10,35 30,15 55,25 70,10 90,20 85,45 60,55 40,50 25,65 15,55"],
+["iwate","Iwate","岩手","25,5 55,10 75,25 80,50 65,80 45,95 30,70 20,40"],
+["miyagi","Miyagi","宮城","20,10 55,5 80,25 75,55 55,75 35,90 20,60 15,30"],
+["akita","Akita","秋田","35,5 65,10 75,35 60,65 40,90 20,70 15,35 25,15"],
+["yamagata","Yamagata","山形","30,5 65,15 70,45 55,80 35,95 15,65 15,30"],
+["fukushima","Fukushima","福島","10,25 35,10 70,15 90,35 80,65 55,80 25,75 10,50"],
+["ibaraki","Ibaraki","茨城","30,5 65,10 80,35 70,70 50,95 30,80 20,45"],
+["tochigi","Tochigi","栃木","25,15 55,5 80,25 75,60 50,85 25,70 15,40"],
+["gunma","Gunma","群馬","20,30 45,10 75,15 85,45 65,75 35,80 15,55"],
+["saitama","Saitama","埼玉","10,35 40,20 75,25 90,50 70,75 35,80 15,60"],
+["chiba","Chiba","千葉","35,5 65,15 75,40 65,75 45,95 30,70 25,35"],
+["tokyo","Tokyo","東京","5,45 35,30 70,25 95,40 85,65 50,75 20,65"],
+["kanagawa","Kanagawa","神奈川","10,30 45,20 80,30 90,55 65,80 35,85 15,60"],
+["niigata","Niigata","新潟","5,65 25,40 50,25 80,10 95,20 75,40 45,60 20,80"],
+["toyama","Toyama","富山","15,35 45,20 80,25 90,50 65,75 35,80 15,60"],
+["ishikawa","Ishikawa","石川","60,5 75,25 65,50 45,75 25,95 15,70 30,40 45,20"],
+["fukui","Fukui","福井","10,40 40,25 75,30 90,55 65,80 30,85 10,65"],
+["yamanashi","Yamanashi","山梨","20,35 50,15 80,30 85,60 60,85 30,80 15,55"],
+["nagano","Nagano","長野","35,5 65,15 75,45 60,80 40,95 20,70 20,35"],
+["gifu","Gifu","岐阜","30,5 60,10 75,40 65,75 45,95 25,70 20,35"],
+["shizuoka","Shizuoka","静岡","5,40 35,25 70,30 88,42 92,68 82,88 74,66 45,78 15,65"],
+["aichi","Aichi","愛知","15,25 50,15 80,30 85,60 60,85 35,90 15,60"],
+["mie","Mie","三重","35,5 65,15 80,45 65,80 45,95 25,70 20,35"],
+["shiga","Shiga","滋賀","30,10 65,15 80,45 65,80 40,90 20,60 20,30"],
+["kyoto","Kyoto","京都","25,5 55,15 70,40 60,70 45,95 25,75 15,40"],
+["osaka","Osaka","大阪","35,5 65,20 70,55 55,85 35,95 20,60 25,25"],
+["hyogo","Hyogo","兵庫","20,15 55,5 85,25 80,60 55,85 30,90 15,55"],
+["nara","Nara","奈良","30,5 65,15 75,50 60,85 40,95 25,60 25,25"],
+["wakayama","Wakayama","和歌山","25,10 60,15 80,45 65,80 40,95 20,65 15,35"],
+["tottori","Tottori","鳥取","5,45 35,30 70,30 95,45 85,70 50,80 15,70"],
+["shimane","Shimane","島根","5,50 35,35 70,35 95,50 80,75 45,80 15,70"],
+["okayama","Okayama","岡山","15,25 50,15 85,30 90,60 60,85 30,85 10,55"],
+["hiroshima","Hiroshima","広島","10,30 45,15 80,25 90,55 65,85 30,85 10,60"],
+["yamaguchi","Yamaguchi","山口","15,35 50,20 85,35 90,65 60,90 30,85 10,60"],
+["tokushima","Tokushima","徳島","20,20 60,15 85,40 75,75 45,90 20,60"],
+["kagawa","Kagawa","香川","5,40 40,25 75,30 95,50 80,75 40,80 10,65"],
+["ehime","Ehime","愛媛","5,45 35,30 70,35 95,55 80,85 45,90 15,70"],
+["kochi","Kochi","高知","5,40 40,25 75,35 95,60 75,90 40,85 10,65"],
+["fukuoka","Fukuoka","福岡","15,30 55,15 90,35 85,70 50,90 20,70"],
+["saga","Saga","佐賀","10,35 50,20 85,35 90,65 55,90 25,80 10,60"],
+["nagasaki","Nagasaki","長崎","45,10 65,30 55,55 70,80 50,95 35,70 30,40 35,20"],
+["kumamoto","Kumamoto","熊本","25,10 65,15 85,45 70,85 40,95 20,60 20,30"],
+["oita","Oita","大分","20,20 60,10 90,35 85,70 50,90 20,65"],
+["miyazaki","Miyazaki","宮崎","35,5 70,20 80,55 60,90 40,95 25,60 25,25"],
+["kagoshima","Kagoshima","鹿児島","25,10 60,20 75,50 60,85 40,95 20,60 20,30"],
+["okinawa","Okinawa","沖縄","10,85 30,70 50,60 70,40 90,25 95,35 75,55 55,70 35,85 15,95"]
+].map(a=>({id:a[0],en:a[1],ja:a[2],pts:a[3].split(" ").map(s=>s.split(",").map(Number))}));
+
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+let mode="daily",target=null,stroke=[],drawing=false,done=false,lastScore=null,lastDrawn=null;
+
+function jstDate(d=new Date()){return new Date(d.getTime()+9*3600e3).toISOString().slice(0,10)}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function dailyIndex(dateStr){return hashStr("onestroke:"+dateStr)%PREFS.length}
+function dailyNumber(dateStr){return Math.floor((Date.parse(dateStr)-Date.parse("2026-01-01"))/86400e3)+1}
+
+function loadDaily(){try{return JSON.parse(localStorage.getItem("onestroke.daily.v1"))||{}}catch(e){return{}}}
+function saveDaily(o){try{localStorage.setItem("onestroke.daily.v1",JSON.stringify(o))}catch(e){}}
+
+function setTarget(p,m){
+ target=p;mode=m;stroke=[];done=false;lastScore=null;lastDrawn=null;
+ $("mode").textContent=m==="daily"?("DAILY #"+dailyNumber(jstDate())+" · "+jstDate()):"PRACTICE";
+ $("target").innerHTML=p.en+'<span class="ja">'+p.ja+'</span>';
+ $("score").textContent="";$("rank").textContent="";
+ $("btnShare").disabled=true;$("btnPng").disabled=true;
+ const d=loadDaily();
+ $("streak").textContent=d.streak?("🔥 streak "+d.streak+" day"+(d.streak>1?"s":"")):"";
+ if(m==="daily"&&d.date===jstDate()&&typeof d.score==="number"){
+   done=true;lastScore=d.score;
+   $("hint").textContent="Already played today — practice is open. Come back tomorrow!";
+   showScore(d.score,true);
+ }else{
+   $("hint").textContent="Draw the outline of "+p.en+" in one stroke, then let go.";
+ }
+ draw();
+}
+function startDaily(){setTarget(PREFS[dailyIndex(jstDate())],"daily")}
+function startPractice(){let p;do{p=PREFS[Math.floor(Math.random()*PREFS.length)]}while(p===target);setTarget(p,"practice")}
+
+/* --- geometry / scoring --- */
+function normalize(pts){
+ let cx=0,cy=0;pts.forEach(p=>{cx+=p[0];cy+=p[1]});cx/=pts.length;cy/=pts.length;
+ let r=0;pts.forEach(p=>{r+=(p[0]-cx)**2+(p[1]-cy)**2});r=Math.sqrt(r/pts.length)||1;
+ return pts.map(p=>[(p[0]-cx)/r,(p[1]-cy)/r]);
+}
+function pointInPoly(x,y,poly){
+ let inside=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+  if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside;
+ }
+ return inside;
+}
+function iou(a,b){
+ const N=110,R=1.9;let inter=0,union=0;
+ for(let gy=0;gy<N;gy++)for(let gx=0;gx<N;gx++){
+  const x=-R+2*R*(gx+.5)/N,y=-R+2*R*(gy+.5)/N;
+  const ia=pointInPoly(x,y,a),ib=pointInPoly(x,y,b);
+  if(ia&&ib)inter++;if(ia||ib)union++;
+ }
+ return union?inter/union:0;
+}
+function scoreStroke(pts,pref){
+ if(pts.length<3)return 0;
+ const a=normalize(pts),b=normalize(pref.pts);
+ const v=iou(a,b);
+ return Math.max(0,Math.min(100,Math.round(100*Math.pow(v,1.3))));
+}
+function rankOf(s){return s>=88?"S — PERFECT SHAPE!":s>=72?"A — GREAT MEMORY":s>=55?"B — PRETTY CLOSE":s>=38?"C — ROUGHLY THERE":"D — BRAVE ATTEMPT"}
+function gridOf(s){const f=Math.round(s/20);return "🟩".repeat(f)+"⬜".repeat(5-f)}
+
+function showScore(s,already){
+ $("score").textContent=s+"%";
+ $("rank").textContent=rankOf(s)+"  "+gridOf(s);
+ $("btnShare").disabled=false;$("btnPng").disabled=false;
+ if(!already)$("hint").textContent="Cyan = real shape · Pink = your stroke";
+}
+
+/* --- drawing --- */
+function fitPts(pts,w,h,pad){
+ let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+ pts.forEach(p=>{minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);miny=Math.min(miny,p[1]);maxy=Math.max(maxy,p[1])});
+ const s=Math.min((w-2*pad)/Math.max(1,maxx-minx),(h-2*pad)/Math.max(1,maxy-miny));
+ const ox=(w-(maxx-minx)*s)/2,oy=(h-(maxy-miny)*s)/2;
+ return pts.map(p=>[ox+(p[0]-minx)*s,oy+(p[1]-miny)*s]);
+}
+function path(c,pts,close){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(close)c.closePath()}
+function draw(){
+ const w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+ if(done&&target){
+  const real=fitPts(normalize(target.pts),w,h,70);
+  path(ctx,real,true);ctx.fillStyle="rgba(0,229,255,.20)";ctx.fill();
+  ctx.strokeStyle="#00e5ff";ctx.lineWidth=4;ctx.lineJoin="round";ctx.stroke();
+  if(lastDrawn&&lastDrawn.length>1){
+   const mine=fitPts(normalize(lastDrawn),w,h,70);
+   path(ctx,mine,true);ctx.fillStyle="rgba(255,64,129,.18)";ctx.fill();
+   ctx.strokeStyle="#ff4081";ctx.lineWidth=4;ctx.stroke();
+  }
+ }else if(stroke.length>1){
+  ctx.strokeStyle="#ff4081";ctx.lineWidth=6;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.shadowColor="#ff4081";ctx.shadowBlur=12;
+  path(ctx,stroke,false);ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(stroke[0][0],stroke[0][1],7,0,7);ctx.fill();
+ }
+}
+function pos(e){const r=cv.getBoundingClientRect();
+ return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+cv.addEventListener("pointerdown",e=>{if(done)return;drawing=true;stroke=[pos(e)];cv.setPointerCapture(e.pointerId);draw()});
+cv.addEventListener("pointermove",e=>{if(!drawing)return;const p=pos(e),l=stroke[stroke.length-1];
+ if(Math.hypot(p[0]-l[0],p[1]-l[1])>4){stroke.push(p);draw()}});
+function finish(){
+ if(!drawing)return;drawing=false;
+ if(stroke.length<8){$("hint").textContent="Too short — draw the whole outline in one stroke.";stroke=[];draw();return}
+ done=true;lastDrawn=stroke.slice();
+ lastScore=scoreStroke(stroke,target);
+ showScore(lastScore,false);draw();
+ if(mode==="daily"){
+  const today=jstDate(),d=loadDaily();
+  const yest=jstDate(new Date(Date.now()-86400e3));
+  const streak=(d.date===yest)?(d.streak||0)+1:1;
+  saveDaily({date:today,score:lastScore,pref:target.id,streak});
+  $("streak").textContent="🔥 streak "+streak+" day"+(streak>1?"s":"");
+ }
+}
+cv.addEventListener("pointerup",finish);
+cv.addEventListener("pointercancel",finish);
+
+/* --- share --- */
+const SHARE_BASE=(/(^|\.)itch\.(io|zone)$/.test(location.hostname))?
+ "https://kurimob-cmd.github.io/OneStrokeJapan/":location.origin+location.pathname;
+function shareURL(){
+ const q=new URLSearchParams();
+ if(mode==="daily"){q.set("d",jstDate());q.set("n",dailyNumber(jstDate()))}
+ else q.set("p",target.id);
+ if(lastScore!=null)q.set("s",lastScore);
+ return SHARE_BASE+"#"+q.toString();
+}
+$("btnShare").onclick=()=>{
+ const label=mode==="daily"?("ONE STROKE JAPAN #"+dailyNumber(jstDate())):("ONE STROKE JAPAN · "+target.en);
+ const text=label+"\n"+lastScore+"% "+gridOf(lastScore)+"\nDraw a prefecture from memory, one stroke.\n"+shareURL();
+ window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text),"_blank");
+};
+$("btnPng").onclick=()=>{
+ const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d");
+ g.fillStyle="#07111f";g.fillRect(0,0,1080,1350);
+ g.strokeStyle="#12314f";g.lineWidth=1;
+ for(let i=0;i<=10;i++){g.beginPath();g.moveTo(i*108,0);g.lineTo(i*108,1350);g.stroke();
+  g.beginPath();g.moveTo(0,i*135);g.lineTo(1080,i*135);g.stroke()}
+ g.textAlign="center";g.fillStyle="#7ee7ff";g.font="800 54px system-ui";
+ g.fillText("ONE STROKE JAPAN",540,110);
+ g.fillStyle="#e6f2ff";g.font="700 44px system-ui";
+ g.fillText(mode==="daily"?("Daily #"+dailyNumber(jstDate())):target.en+" "+target.ja,540,180);
+ const real=fitPts(normalize(target.pts),900,760,40).map(p=>[p[0]+90,p[1]+220]);
+ path(g,real,true);g.fillStyle="rgba(0,229,255,.20)";g.fill();
+ g.strokeStyle="#00e5ff";g.lineWidth=6;g.lineJoin="round";g.stroke();
+ if(lastDrawn&&lastDrawn.length>1){
+  const mine=fitPts(normalize(lastDrawn),900,760,40).map(p=>[p[0]+90,p[1]+220]);
+  path(g,mine,true);g.fillStyle="rgba(255,64,129,.18)";g.fill();
+  g.strokeStyle="#ff4081";g.lineWidth=6;g.stroke();
+ }
+ g.fillStyle="#ffd54f";g.font="900 130px system-ui";g.fillText(lastScore+"%",540,1150);
+ g.fillStyle="#e6f2ff";g.font="700 40px system-ui";g.fillText(rankOf(lastScore),540,1225);
+ g.fillStyle="#9db8d6";g.font="32px system-ui";g.fillText(gridOf(lastScore),540,1290);
+ const a=document.createElement("a");a.download="one-stroke-japan.png";a.href=c.toDataURL("image/png");a.click();
+};
+$("btnDaily").onclick=startDaily;
+$("btnPractice").onclick=startPractice;
+
+/* init: shared practice link opens that prefecture */
+(function(){
+ const q=new URLSearchParams(location.hash.slice(1));
+ const p=PREFS.find(x=>x.id===q.get("p"));
+ if(p)setTarget(p,"practice");else startDaily();
+})();
+window.__osj={PREFS,dailyIndex,dailyNumber,scoreStroke,jstDate,startPractice,startDaily,
+ get target(){return target},get done(){return done},get lastScore(){return lastScore}};
+</script>
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script>
+</body></html>

@@ -1,0 +1,11 @@
+# ONE STROKE JAPAN — Draw a Prefecture From Memory
+
+One stroke, no peeking. Draw today's Japanese prefecture from memory and get scored.
+
+- **Daily challenge**: a new prefecture every day (date-seeded, same for everyone), one attempt, streak tracking
+- **Practice mode**: random prefectures, unlimited tries
+- **Scoring**: your stroke is normalized for position/size and compared with the real silhouette by overlap (IoU), shown as a % with an S/A/B/C/D rank
+- **Share**: score card PNG + spoiler-free emoji grid for X
+- All 47 prefectures, simplified silhouettes built in — single HTML file, no dependencies, works offline
+
+Play: https://kurimob-cmd.github.io/OneStrokeJapan/
