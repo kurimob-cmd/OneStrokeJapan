@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ONE STROKE JAPAN — Draw a Prefecture From Memory</title>
 <meta property="og:title" content="ONE STROKE JAPAN — Draw a Prefecture From Memory">
 <meta property="og:description" content="One stroke, no peeking. Draw today's Japanese prefecture from memory and get scored. New daily challenge every day.">
@@ -32,18 +32,24 @@ canvas#cv{width:100%;height:100%;display:block;background:
 button{background:#0e2a47;color:#e6f2ff;border:1px solid #2b6ea8;border-radius:10px;
  padding:11px 16px;font-size:14px;font-weight:700;letter-spacing:1px;cursor:pointer}
 button:active{transform:scale(.97)}
-button.primary{background:#ff4081;border-color:#ff4081;color:#fff}
+button.primary{background:#c2185b;border-color:#c2185b;color:#fff}
 button:disabled{opacity:.4}
-footer{font-size:11px;color:#5f7d9e;padding:10px;text-align:center}
+footer{font-size:12.5px;color:#84a6c4;padding:10px;text-align:center}
 footer a{color:#7ee7ff;text-decoration:none}
+button{min-height:44px;min-width:44px}
+#mode{font-size:12px}
+.sub,#hint,#streak{font-size:12.5px}
+footer a{display:inline-block;padding:6px 2px}
+:focus-visible{outline:3px solid #7ee7ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><h1>ONE STROKE JAPAN</h1><div class="sub">DRAW IT FROM MEMORY · ONE STROKE · NO PEEKING</div></header>
 <div id="prompt"><div id="mode">DAILY</div><div id="target">—</div><div id="hint">Draw the outline in one stroke, then let go.</div></div>
-<div id="wrap"><canvas id="cv" width="720" height="720"></canvas></div>
-<div id="result"><div id="score"></div><div id="rank"></div><div id="streak"></div></div>
+<div id="wrap"><canvas id="cv" width="720" height="720" role="img" aria-label="Drawing canvas: draw the prefecture outline in one stroke"></canvas></div>
+<div id="result" aria-live="polite"><div id="score"></div><div id="rank"></div><div id="streak"></div></div>
 <div class="row">
- <button id="btnDaily">📅 DAILY</button>
- <button id="btnPractice">✏️ PRACTICE</button>
+ <button id="btnDaily" aria-pressed="true">📅 DAILY</button>
+ <button id="btnPractice" aria-pressed="false">✏️ PRACTICE</button>
  <button id="btnShare" class="primary" disabled>𝕏 SHARE</button>
  <button id="btnPng" disabled>⬇ PNG</button>
 </div>
@@ -118,6 +124,7 @@ function saveDaily(o){try{localStorage.setItem("onestroke.daily.v1",JSON.stringi
 
 function setTarget(p,m){
  target=p;mode=m;stroke=[];done=false;lastScore=null;lastDrawn=null;
+ $("btnDaily").setAttribute("aria-pressed",m==="daily");$("btnPractice").setAttribute("aria-pressed",m==="practice");
  $("mode").textContent=m==="daily"?("DAILY #"+dailyNumber(jstDate())+" \u00b7 "+jstDate()):"PRACTICE";
  $("target").innerHTML=p.en+'<span class="ja">'+p.ja+'</span>';
  $("score").textContent="";$("rank").textContent="";
