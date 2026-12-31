@@ -11,3 +11,4 @@ One stroke, no peeking. Draw today's Japanese prefecture from memory and get sco
 Play: https://kurimob-cmd.github.io/OneStrokeJapan/
 
 Prefecture shapes are simplified from [Global Map Japan](https://www.gsi.go.jp/kankyochiri/gm_jpn.html) © Geospatial Information Authority of Japan, via [dataofjapan/land](https://github.com/dataofjapan/land) (largest landmass per prefecture).
+- When a new version is available, an update notice appears at the bottom of the page. Tap "Update" to switch to the latest version.
